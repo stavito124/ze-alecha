@@ -1,0 +1,1187 @@
+<meta charset="utf-8">
+<title>#זה_עליך</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap">
+<style>
+/* Layout: one poster-like stage; every screen is a flat white (or black) sheet with one accent color per object. Single deliberate light look. */
+:root {
+  --paper: #ffffff;
+  --ink: #0a0a0a;
+  --pen: #3a55a8;
+  --lighter: #e82727;
+  --roll: #bfa07a;
+  --heat: #f28c1c;
+  --flame2: #ffd23f;
+  --muted: #8b8b8b;
+  --line: #e6e6e6;
+  --accent: var(--pen);
+  --display: "Heebo", "Arial Black", Arial, sans-serif;
+  --body: "Heebo", Arial, sans-serif;
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body {
+  background: var(--paper); color: var(--ink); font-family: var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px;
+  box-sizing: border-box;
+}
+#app { direction: rtl; max-width: 960px; margin: 0 auto; position: relative; min-height: calc(100% - 8px); }
+#app.lvl-lighter { --accent: var(--lighter); }
+#app.lvl-roll { --accent: #9a7442; }
+.screen { display: flex; flex-direction: column; gap: 20px; align-items: center; text-align: center; padding-block: 24px; }
+.screen[hidden] { display: none !important; }
+h1, h2, h3 { font-family: var(--display); font-weight: 900; margin: 0; line-height: 1; text-wrap: balance; }
+h1 { font-size: clamp(54px, 13vw, 128px); letter-spacing: -2px; }
+h2 { font-size: clamp(34px, 7vw, 64px); }
+h3 { font-size: clamp(22px, 4vw, 30px); }
+p { margin: 0; font-size: 18px; line-height: 1.5; max-width: 60ch; }
+.kicker { font-weight: 700; font-size: 14px; letter-spacing: 2px; color: var(--muted); }
+.btn {
+  font-family: var(--display); font-weight: 900; font-size: 22px; border: 0; cursor: pointer;
+  background: var(--ink); color: var(--paper); padding: 14px 34px; border-radius: 0;
+  transition: transform .12s;
+}
+.btn:hover { transform: translateY(-2px) rotate(-1deg); }
+.btn:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+.btn.acc { background: var(--accent); }
+.btn.inv { background: var(--paper); color: var(--ink); }
+.btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+/* the three hands live in one image (2000x651); each sprite shows its own slice */
+.spr { display: block; width: 100%; max-width: 100%; background: url(assets/hands.png) no-repeat; mix-blend-mode: multiply; }
+.spr-roll { aspect-ratio: 610 / 651; background-size: 327.87% auto; background-position: 0% 0; }
+.spr-pen { aspect-ratio: 590 / 651; background-size: 338.98% auto; background-position: 49.65% 0; }
+.spr-lighter { aspect-ratio: 580 / 651; background-size: 344.83% auto; background-position: 100% 0; }
+
+/* title */
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 760px; align-items: end; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.chip { font-family: var(--body); font-weight: 700; font-size: 14px; padding: 6px 12px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); }
+button.chip { cursor: pointer; }
+button.chip:hover { background: var(--ink); color: var(--paper); }
+.chip.off { color: var(--muted); border-color: var(--line); }
+
+/* game hud */
+.hud { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-weight: 900; font-family: var(--display); }
+.hud .score { font-size: 28px; font-variant-numeric: tabular-nums; }
+.hud .counter { font-size: 15px; font-weight: 700; color: var(--lighter); }
+.timer { width: 100%; height: 10px; background: var(--line); }
+.timer i { display: block; height: 100%; background: var(--ink); width: 100%; transform-origin: right; }
+
+.play { position: relative; width: 100%; display: grid; grid-template-columns: 1fr; gap: 16px; }
+.panel {
+  border: 3px solid var(--ink); background: var(--paper); min-height: 120px; position: relative; text-align: right;
+  padding: 10px 16px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; gap: 6px;
+}
+.panel b { font-family: var(--display); font-size: 18px; }
+.panel .scrawl { position: relative; flex: 1; min-height: 70px; }
+.panel .scrawl svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.panel .sign { border-bottom: 2px solid var(--ink); }
+.desk { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; min-height: 260px; }
+.desk.eight { grid-template-columns: repeat(4, 1fr); }
+.slot { position: relative; height: 130px; display: grid; place-items: center; }
+.slot .tag { position: absolute; bottom: 0; font-size: 13px; font-weight: 700; color: var(--lighter); }
+
+/* pens */
+.pen { position: relative; width: 100%; max-width: 190px; cursor: pointer; background: none; border: 0; padding: 0; transform: rotate(-28deg); transition: opacity .4s, filter .4s; }
+.pen:focus-visible, .lit:focus-visible, .guest:focus-visible, .ask:focus-visible { outline: 3px dashed var(--accent); outline-offset: 4px; }
+.pen svg { width: 100%; height: auto; display: block; overflow: visible; }
+.pen .tip { transition: transform .15s; }
+.pen.closed .tip { transform: translateX(30px); }
+.pen[data-state="open"].blot::after { content: ""; position: absolute; left: -2%; top: 62%; width: 16px; height: 9px; border-radius: 50%; background: var(--pen); opacity: .55; }
+.pen.dead, .pen.dry { cursor: default; filter: grayscale(1); opacity: .3; }
+.pen.pop { animation: pop .25s ease-out; }
+@keyframes pop { from { transform: rotate(-28deg) scale(.2); } to { transform: rotate(-28deg) scale(1); } }
+
+/* lighters */
+.lit { width: 54px; cursor: pointer; background: none; border: 0; padding: 0; transform: rotate(-8deg); animation: popl .25s ease-out; }
+.lit svg { width: 100%; height: auto; display: block; }
+@keyframes popl { from { transform: rotate(-8deg) scale(.2); } to { transform: rotate(-8deg) scale(1); } }
+.ask {
+  font-family: var(--body); font-size: 14px; font-weight: 700; line-height: 1.3; cursor: pointer;
+  background: var(--paper); color: var(--ink); border: 3px solid var(--ink); padding: 8px 10px; max-width: 170px;
+  position: relative; animation: popa .2s ease-out;
+}
+.ask::after { content: ""; position: absolute; bottom: -11px; right: 22px; border: 8px solid transparent; border-top-color: var(--ink); }
+.ask small { display: block; font-weight: 400; font-size: 12px; color: var(--lighter); }
+.ask.gone { cursor: default; color: var(--muted); border-color: var(--line); }
+.ask.gone::after { border-top-color: var(--line); }
+@keyframes popa { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.pocket { display: flex; flex-wrap: wrap; gap: 4px; align-items: end; min-height: 56px; }
+.pocket svg { width: 22px; height: auto; animation: popl .25s ease-out; }
+.pocket .empty { color: var(--muted); font-size: 14px; }
+
+/* guests (lighter part B) */
+.guest {
+  font-family: var(--body); background: var(--paper); border: 0; cursor: pointer; padding: 4px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; max-width: 180px;
+}
+.guest svg { width: 46px; height: auto; }
+.guest .nm { font-weight: 900; font-size: 16px; }
+.guest .say { font-size: 13px; line-height: 1.3; min-height: 34px; color: var(--ink); }
+.guest.no { cursor: default; }
+.guest.no svg { opacity: .3; }
+.guest.no .say { color: var(--lighter); font-weight: 700; }
+.panel .cake { width: 100%; height: 120px; display: block; }
+.cake .fl { opacity: 0; transition: opacity .3s; }
+
+/* toilet paper */
+.slot.col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 150px; }
+.roll { background: none; border: 0; padding: 0; cursor: pointer; width: 100%; max-width: 150px; animation: popa .2s ease-out; }
+.roll svg { width: 100%; height: auto; display: block; }
+.roll.empty { cursor: default; }
+.slot.col .ask { padding: 6px 8px; font-size: 13px; }
+.tubes { display: flex; flex-wrap: wrap; gap: 4px; align-items: end; min-height: 40px; }
+.tubes svg { width: 40px; height: auto; animation: popl .25s ease-out; }
+.tubes .empty { color: var(--muted); font-size: 14px; }
+.bigroll { display: flex; justify-content: center; }
+.bigroll svg { height: 110px; width: auto; }
+.guest .icon { width: 80px; height: 50px; display: grid; place-items: center; }
+.guest .icon svg { width: 100%; height: 100%; }
+.cake.on .fl { opacity: 1; }
+
+/* hand */
+#hand { position: absolute; width: 150px; pointer-events: none; z-index: 5; transition: left .22s ease-out, top .22s ease-out, opacity .2s; opacity: 0; }
+#hand.write { animation: wiggle .4s linear; }
+@keyframes wiggle { 0%,100% { translate: 0 0; } 25% { translate: -6px 3px; } 50% { translate: 5px -2px; } 75% { translate: -4px 2px; } }
+#hand .flame { position: absolute; left: 37%; top: 22%; width: 18%; transform: translate(-50%, -96%); opacity: 0; transition: opacity .1s; }
+#hand.fire .flame { opacity: 1; animation: flick .15s infinite alternate; }
+@keyframes flick { from { transform: translate(-50%, -96%) scaleY(1); } to { transform: translate(-50%, -96%) scaleY(1.15); } }
+
+.float { position: absolute; z-index: 6; pointer-events: none; font-weight: 900; font-size: 16px; white-space: nowrap; animation: rise 1.3s ease-out forwards; }
+.float.good { color: var(--pen); } .float.bad { color: var(--lighter); }
+@keyframes rise { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -50px); } }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: var(--ink); color: var(--paper); padding: 12px 20px; font-weight: 900; font-family: var(--display);
+  z-index: 20; direction: rtl; animation: toast 2.4s ease forwards; max-width: calc(100% - 32px); text-align: center;
+}
+.toast small { display: block; font-weight: 400; font-size: 13px; opacity: .8; }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, 20px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+
+/* ceremony / stats */
+.award { border: 6px solid var(--ink); padding: 24px; display: flex; flex-direction: column; gap: 14px; align-items: center; max-width: 560px; width: 100%; box-sizing: border-box; }
+.award .spr { width: 140px; }
+.stats { display: grid; grid-template-columns: 1fr auto; gap: 6px 24px; width: 100%; max-width: 440px; text-align: right; font-size: 18px; }
+.stats span:nth-child(even) { font-weight: 900; font-variant-numeric: tabular-nums; text-align: left; }
+.stats .red { color: var(--lighter); }
+
+/* dark interlude */
+.black { background: var(--ink); color: var(--paper); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); min-height: 70vh; justify-content: center; }
+.black .line { opacity: 0; animation: fadein .6s forwards; }
+@keyframes fadein { to { opacity: 1; } }
+
+.end .big { font-size: clamp(30px, 6vw, 52px); font-family: var(--display); font-weight: 900; line-height: 1.1; }
+.end .slogan { font-family: var(--display); font-weight: 900; font-size: clamp(40px, 10vw, 96px); color: var(--accent); }
+/* pens part B: mom's contract */
+.doc { display: flex; flex-direction: column; gap: 8px; }
+.doc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 3px solid var(--ink); padding-bottom: 6px; }
+.doc-head b { font-size: 22px; }
+.doc-head span { font-size: 13px; color: var(--muted); }
+.doc-body { margin: 0; padding-inline-start: 20px; font-size: 14px; line-height: 1.6; }
+.doc-sign { display: flex; flex-direction: column; gap: 2px; }
+.doc-sign span { font-size: 13px; font-weight: 700; }
+#sigsvg { width: 100%; height: auto; max-height: 150px; border-bottom: 2px solid var(--ink); touch-action: none; cursor: crosshair; display: block; }
+#sigdot { fill: var(--pen); opacity: .5; animation: dot 1s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes dot { from { r: 6; } to { r: 11; } }
+#sigguide { fill: none; stroke: #c4c4c4; stroke-width: 3; stroke-dasharray: 4 8; stroke-linecap: round; }
+.doc-note { font-size: 12px; color: var(--lighter); font-weight: 700; }
+.desk.sigdesk { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; min-height: 0; flex-wrap: wrap; }
+.cup, .courier { display: flex; flex-direction: column; gap: 6px; }
+.courier { flex: 1; min-width: 200px; max-width: 380px; }
+.cup-label { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--muted); }
+.cup-pens { display: flex; gap: 10px; }
+.cup-pen { width: 90px; background: none; border: 3px solid transparent; padding: 6px; cursor: pointer; }
+.cup-pen svg { width: 100%; height: auto; display: block; }
+.cup-pen.cur { border-color: var(--ink); }
+.cup-pen.dry { filter: grayscale(1); opacity: .3; cursor: default; }
+.cup-pen:focus-visible { outline: 3px dashed var(--accent); outline-offset: 2px; }
+.bubble { border: 3px solid var(--ink); padding: 10px 12px; font-weight: 700; font-size: 16px; min-height: 24px; }
+#hand.follow { transition: opacity .2s; }
+#hand.hand-point { width: 92px; aspect-ratio: 259 / 420; background: url(assets/point.png?v=2) no-repeat center / contain; mix-blend-mode: normal; }
+#hand.hand-point.press { animation: press .3s ease-out; }
+@keyframes press { 0%,100% { translate: 0 0; } 40% { translate: 0 -7px; } }
+/* toilet paper part B: phone chat */
+.phone { display: flex; flex-direction: column; border: 3px solid var(--ink); margin: -10px -16px; }
+.phone-top { background: var(--ink); color: var(--paper); padding: 8px 12px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.phone-top span { font-size: 12px; opacity: .7; }
+.chat { height: 210px; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: #f4f4f4; }
+.msg { max-width: 75%; padding: 7px 11px; font-size: 15px; line-height: 1.35; animation: popa .18s ease-out; }
+.msg.in { align-self: flex-start; background: var(--paper); border: 2px solid var(--ink); }
+.msg.out { align-self: flex-end; background: var(--ink); color: var(--paper); }
+.replies { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 12px; min-height: 40px; border-top: 2px solid var(--ink); }
+.reply { font-family: var(--body); font-weight: 700; font-size: 14px; background: var(--paper); border: 2px solid var(--ink); padding: 6px 12px; cursor: pointer; border-radius: 999px; }
+.reply:hover { background: var(--ink); color: var(--paper); }
+.reply:focus-visible { outline: 3px dashed var(--accent); outline-offset: 2px; }
+/* toilet paper part A: one big roll */
+.desk.single { display: flex; justify-content: center; min-height: 0; }
+.pullzone { position: relative; width: 100%; max-width: 420px; touch-action: none; cursor: ns-resize; user-select: none; border: 3px dashed var(--line); }
+.pullzone:focus-visible { outline: 3px dashed var(--accent); outline-offset: 3px; }
+.pullzone svg { width: 100%; height: auto; display: block; }
+.pullhint { position: absolute; top: 8px; right: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.spare { position: absolute; top: 96px; left: 8px; }
+/* scoreboard */
+.board .totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 720px; }
+.board .totals div { border: 4px solid var(--ink); padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.board .totals span { font-size: 14px; font-weight: 700; }
+.board .totals b { font-family: var(--display); font-weight: 900; font-size: clamp(26px, 5vw, 40px); font-variant-numeric: tabular-nums; }
+.board .totals .red { border-color: var(--lighter); color: var(--lighter); }
+.table-wrap { width: 100%; max-width: 720px; overflow-x: auto; }
+.board table { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+.board th, .board td { padding: 10px 8px; border-bottom: 2px solid var(--ink); text-align: right; white-space: nowrap; }
+.board thead th { font-size: 13px; color: var(--muted); border-bottom-width: 4px; }
+.board tbody th { font-family: var(--display); font-weight: 900; }
+.board td.red { color: var(--lighter); font-weight: 700; }
+.board .moral { font-family: var(--display); font-weight: 900; font-size: clamp(20px, 3.4vw, 28px); line-height: 1.3; }
+.board .slogan-all { font-family: var(--display); font-weight: 900; font-size: clamp(44px, 11vw, 100px); }
+@media (max-width: 560px) { .board .totals { grid-template-columns: 1fr; } }
+#mute { position: absolute; top: 0; left: 0; background: none; border: 2px solid var(--ink); font-family: var(--body); font-weight: 700; padding: 4px 10px; cursor: pointer; z-index: 10; }
+
+@media (max-width: 560px) {
+  .desk, .desk.eight { grid-template-columns: repeat(2, 1fr); }
+  .slot { height: 110px; }
+  #hand { width: 110px; }
+  #hand.hand-point { width: 70px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  .black .line { opacity: 1; }
+}
+</style>
+
+<div id="app">
+  <button id="mute" type="button" aria-pressed="false">צליל: פועל</button>
+
+  <!-- TITLE -->
+  <section class="screen" id="s-title">
+    <span class="kicker">משחק על אחריות אישית, בערך</span>
+    <h1>#זה_עליך</h1>
+    <div class="trio">
+      <div class="spr spr-lighter" role="img" aria-label="יד מחזיקה מצית אדום"></div>
+      <div class="spr spr-pen" role="img" aria-label="אגרוף מחזיק עט כחול"></div>
+      <div class="spr spr-roll" role="img" aria-label="יד מחזיקה גליל נייר טואלט ריק"></div>
+    </div>
+    <p>יש דברים שלוקחים 3 שניות. השאלה היא רק של מי השניות האלה.</p>
+    <div class="chips" aria-label="שלבים">
+      <button class="chip" type="button" data-lvl="pens">1 · עטים</button>
+      <button class="chip" type="button" data-lvl="lighter">2 · מצית</button>
+      <button class="chip" type="button" data-lvl="roll">3 · נייר טואלט</button>
+    </div>
+    <button class="btn" id="b-start" type="button">התחל</button>
+  </section>
+
+  <!-- INTRO (per level) -->
+  <section class="screen" id="s-intro" hidden>
+    <span class="kicker" id="i-kicker"></span>
+    <h2 id="i-title"></h2>
+    <div class="spr" id="i-art" style="width:140px"></div>
+    <p id="i-text"></p>
+    <button class="btn acc" id="b-goA" type="button"></button>
+  </section>
+
+  <!-- GAME (shared by both parts of every level) -->
+  <section class="screen" id="s-game" hidden>
+    <div class="hud"><span class="score" id="g-score">0</span><span class="counter" id="g-counter"></span></div>
+    <div class="timer"><i id="g-timer"></i></div>
+    <div class="play">
+      <div class="panel" id="g-panel"></div>
+      <div class="desk" id="g-desk"></div>
+    </div>
+  </section>
+
+  <!-- CEREMONY -->
+  <section class="screen" id="s-award" hidden>
+    <div class="award">
+      <span class="kicker">טקס הפרסים השנתי</span>
+      <h2 id="a-title"></h2>
+      <div class="spr" id="a-art"></div>
+      <div class="stats" id="a-stats"></div>
+      <p id="a-line"></p>
+    </div>
+    <button class="btn" id="b-cont" type="button">המשך את היום</button>
+  </section>
+
+  <!-- INTERLUDE -->
+  <section class="screen black" id="s-twist" hidden></section>
+
+  <!-- END -->
+  <section class="screen end" id="s-end" hidden>
+    <span class="kicker" id="e-kicker"></span>
+    <div class="big" id="e-big"></div>
+    <div class="stats" id="e-stats"></div>
+    <p id="e-text"></p>
+    <div class="slogan" id="e-slogan"></div>
+    <div class="btns" id="e-btns"></div>
+  </section>
+
+  <!-- SCOREBOARD (after the full game) -->
+  <section class="screen board" id="s-board" hidden>
+    <span class="kicker">סוף היום</span>
+    <h2>לוח התוצאות</h2>
+    <div class="totals">
+      <div><span>ניקוד סופי</span><b id="b-total">0</b></div>
+      <div><span>זמן שחסכת לעצמך</span><b id="b-saved">0</b></div>
+      <div class="red"><span>זמן ששילמת בחזרה</span><b id="b-spent">0</b></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">שלב</th><th scope="col">ניקוד</th><th scope="col">חסכת באותו רגע</th><th scope="col">שילמת אחר כך</th><th scope="col">בסוף</th></tr></thead>
+        <tbody id="b-rows"></tbody>
+      </table>
+    </div>
+    <p id="b-cost"></p>
+    <p class="moral">כל שנייה שחסכת באותו רגע לא נעלמה. היא נלקחה ממישהו אחר, או ממך, כמה שעות אחר כך.</p>
+    <div class="slogan-all">#זה_עליך</div>
+    <div class="btns">
+      <button class="btn acc" type="button" id="b-replay">לשחק שוב את כל המשחק</button>
+      <button class="btn inv" type="button" id="b-home2" style="border:3px solid var(--ink)">למסך הפתיחה</button>
+    </div>
+  </section>
+
+  <div id="hand" class="spr spr-pen" aria-hidden="true"><svg class="flame" viewBox="0 0 40 60"><path d="M20 0 C30 18 40 28 36 44 C33 55 26 60 20 60 C14 60 7 55 4 44 C0 28 10 18 20 0Z" fill="#f28c1c"/><path d="M20 22 C26 32 29 38 27 47 C25 54 22 56 20 56 C18 56 15 54 13 47 C11 38 14 32 20 22Z" fill="#ffd23f"/></svg></div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const shuffle = (a) => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
+  const screens = ["s-title", "s-intro", "s-game", "s-award", "s-twist", "s-end", "s-board"];
+  let campaign = false, results = {};
+  const show = (id) => { screens.forEach(s => $(s).hidden = s !== id); hideHand(); window.scrollTo(0, 0); };
+  const rows = (list) => list.map(([k, v, c]) => `<span>${k}</span><span class="${c || ""}">${v}</span>`).join("");
+
+  // ---------- sound ----------
+  let ctx = null, muted = false;
+  function tone(freq, dur, type = "square", vol = .06, slide = 0) {
+    if (muted) return;
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.linearRampToValueAtTime(freq + slide, t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur);
+    } catch (e) {}
+  }
+  const sfx = {
+    good: () => { tone(660, .08); setTimeout(() => tone(990, .12), 70); },
+    bad: () => tone(160, .3, "sawtooth", .05, -60),
+    scribble: () => tone(220, .25, "triangle", .03, 80),
+    fanfare: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .18), i * 120)),
+    dry: () => tone(90, .2, "sawtooth", .04),
+    tear: () => tone(1400, .09, "sawtooth", .03, -1100),
+    flick: () => { tone(2400, .03, "square", .04); setTimeout(() => tone(300, .25, "sawtooth", .02, 200), 40); },
+    ask: () => tone(520, .12, "sine", .05, 120),
+  };
+  $("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "צליל: כבוי" : "צליל: פועל"; $("mute").setAttribute("aria-pressed", muted); };
+
+  // ---------- art ----------
+  const penSVG = () => `
+    <svg viewBox="0 0 220 44" aria-hidden="true">
+      <g class="tip"><polygon points="2,22 30,13 30,31" fill="#3a55a8"/><polygon points="2,22 10,19.5 10,24.5" fill="#0a0a0a"/></g>
+      <rect x="28" y="10" width="160" height="24" fill="#3a55a8"/>
+      <line x1="64" y1="10" x2="64" y2="34" stroke="#fff" stroke-width="3"/>
+      <rect x="188" y="14" width="14" height="16" fill="#3a55a8"/>
+      <rect x="204" y="16" width="14" height="12" fill="#3a55a8"/>
+      <path d="M96 6 L176 6 L176 10" stroke="#3a55a8" stroke-width="5" fill="none"/>
+      <line x1="102" y1="16" x2="170" y2="16" stroke="#fff" stroke-width="2.5"/>
+    </svg>`;
+  const lighterSVG = () => `
+    <svg viewBox="0 0 60 112" aria-hidden="true">
+      <rect x="8" y="0" width="26" height="17" fill="#8b8b8b"/>
+      <rect x="38" y="6" width="16" height="11" fill="#8b8b8b"/>
+      <rect x="4" y="17" width="52" height="95" fill="#e82727"/>
+      <line x1="44" y1="28" x2="44" y2="100" stroke="#fff" stroke-width="3"/>
+    </svg>`;
+  const palmSVG = () => `
+    <svg viewBox="0 0 80 104" aria-hidden="true">
+      <rect x="16" y="14" width="11" height="40" fill="#0a0a0a"/>
+      <rect x="30" y="4" width="11" height="50" fill="#0a0a0a"/>
+      <rect x="44" y="8" width="11" height="46" fill="#0a0a0a"/>
+      <rect x="58" y="18" width="11" height="36" fill="#0a0a0a"/>
+      <polygon points="0,46 10,40 22,62 14,70" fill="#0a0a0a"/>
+      <polygon points="14,56 70,56 70,80 58,104 24,104 14,80" fill="#0a0a0a"/>
+      <path d="M30 70 Q42 78 54 70" stroke="#fff" stroke-width="2.5" fill="none"/>
+    </svg>`;
+  const cakeSVG = () => `
+    <svg class="cake" id="cake" viewBox="0 0 300 110" preserveAspectRatio="xMidYMid meet" aria-label="עוגת יום הולדת">
+      <rect x="60" y="56" width="180" height="46" fill="#bfa07a"/>
+      <path d="M60 56 H240 V66 Q225 76 210 66 Q195 76 180 66 Q165 76 150 66 Q135 76 120 66 Q105 76 90 66 Q75 76 60 66Z" fill="#fff" stroke="#0a0a0a" stroke-width="2"/>
+      <rect x="40" y="102" width="220" height="6" fill="#0a0a0a"/>
+      ${[95, 125, 155, 185, 215].map(x => `
+        <rect x="${x - 4}" y="26" width="8" height="30" fill="#3a55a8"/>
+        <line x1="${x}" y1="20" x2="${x}" y2="26" stroke="#0a0a0a" stroke-width="2"/>
+        <path class="fl" d="M${x} 2 C${x + 7} 10 ${x + 7} 18 ${x} 21 C${x - 7} 18 ${x - 7} 10 ${x} 2Z" fill="#f28c1c"/>`).join("")}
+    </svg>`;
+
+  // ---------- hand ----------
+  const hand = $("hand");
+  const HANDS = {
+    pen: { cls: "spr-pen", ax: .025, ay: .85, tx: .18, ty: .62 },      // pen tip -> near the pen's tip
+    lighter: { cls: "spr-lighter", ax: .37, ay: .32, tx: .5, ty: .4 }, // lighter in fist -> over the target
+    roll: { cls: "spr-roll", ax: .43, ay: .64, tx: .45, ty: .45 },      // cardboard roll in hand -> over the roll
+    point: { cls: "hand-point", ax: .672, ay: .02, tx: .5, ty: .55 },  // pointing finger: fingertip -> the thing it presses/pulls
+  };
+  let H = HANDS.pen;
+  function setHand(kind) {
+    H = HANDS[kind];
+    hand.classList.remove("spr-pen", "spr-lighter", "spr-roll", "hand-point", "fire");
+    hand.classList.add(H.cls); hand.classList.toggle("spr", kind !== "point");
+  }
+  function moveHandTo(el, fire = false, at = null, kind = null) {
+    const want = kind || L.hand; if (H !== HANDS[want]) setHand(want);
+    const a = $("app").getBoundingClientRect(), r = el.getBoundingClientRect();
+    const w = hand.offsetWidth || 150, h = hand.offsetHeight || w * 1.1;
+    const tx = r.left - a.left + r.width * (at ? at.tx : H.tx), ty = r.top - a.top + r.height * (at ? at.ty : H.ty);
+    hand.style.left = (tx - w * H.ax) + "px";
+    hand.style.top = (ty - h * H.ay) + "px";
+    hand.style.opacity = 1;
+    hand.classList.toggle("fire", fire);
+    const anim = kind === "point" ? "press" : "write";
+    hand.classList.remove("write", "press"); void hand.offsetWidth; hand.classList.add(anim);
+  }
+  // the pointing hand taps a button: return / close / replace / search
+  function tap(el) { moveHandTo(el, false, null, "point"); clearTimeout(tap.t); tap.t = setTimeout(hideHand, 420); }
+  function hideHand() { hand.style.opacity = 0; hand.classList.remove("fire"); }
+
+  // ---------- feedback ----------
+  function float(el, text, cls) {
+    const a = $("app").getBoundingClientRect(), r = el.getBoundingClientRect();
+    const f = document.createElement("div");
+    f.className = "float " + cls; f.textContent = text;
+    f.style.left = (r.left - a.left + r.width / 2) + "px"; f.style.top = (r.top - a.top) + "px";
+    $("app").appendChild(f); setTimeout(() => f.remove(), 1400);
+  }
+  function toast(title, sub) {
+    const t = document.createElement("div"); t.className = "toast";
+    t.innerHTML = `★ ${title}${sub ? `<small>${sub}</small>` : ""}`;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 2500);
+  }
+  function scribble(svg, color, opts = {}) {
+    const n = svg.children.length;
+    const y0 = opts.y ?? 14 + (n % 3) * 20, x0 = opts.x ?? 590 - (Math.floor(n / 3) % 4) * 150;
+    const len = opts.len ?? 120;
+    let d = `M${x0} ${y0}`;
+    for (let x = 0; x < len; x += 10) d += ` Q${x0 - x - 5} ${y0 + (Math.random() * 18 - 9)} ${x0 - x - 10} ${y0 + (Math.random() * 8 - 4)}`;
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", d); p.setAttribute("fill", "none"); p.setAttribute("stroke", color);
+    p.setAttribute("stroke-width", opts.w ?? 3); p.setAttribute("stroke-linecap", "round");
+    if (opts.dash) p.setAttribute("stroke-dasharray", opts.dash);
+    p.setAttribute("vector-effect", "non-scaling-stroke");
+    svg.appendChild(p);
+    if (!opts.dash) {
+      const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
+      p.getBoundingClientRect(); p.style.transition = "stroke-dashoffset .4s linear"; p.style.strokeDashoffset = 0;
+    }
+    if (svg.children.length > 12) svg.firstChild.remove();
+  }
+  function runTimer(ms, onEnd) {
+    const bar = $("g-timer"), start = performance.now(); let alive = true;
+    (function tick(now) {
+      if (!alive) return;
+      const k = Math.max(0, 1 - (now - start) / ms);
+      bar.style.transform = `scaleX(${k})`;
+      if (k <= 0) { alive = false; onEnd(); } else requestAnimationFrame(tick);
+    })(start);
+    return () => { alive = false; };
+  }
+
+  // ---------- engine ----------
+  // S: per-level stats. used = times you used the item, lost = items you left behind (dry pen / lighter not returned),
+  // fixed = items you closed or returned. G: runtime of the current part.
+  let L, S, G = { over: true, timers: [] };
+  const ORDER = ["pens", "lighter", "roll"];
+  const reset = () => { S = { score: 0, used: 0, lost: 0, fixed: 0, tried: 0, got: new Set(), owners: {}, }; };
+  function checkAch() {
+    L.ach.forEach(([test, t, sub], i) => { if (!S.got.has(i) && test(S)) { S.got.add(i); toast(t, sub); sfx.fanfare(); } });
+  }
+  function hud() { $("g-score").textContent = S.score; $("g-counter").textContent = L.counter(S); }
+  function stopPart() { G.over = true; G.timers.forEach(clearTimeout); G.stop && G.stop(); }
+
+  function intro(key) {
+    L = LEVELS[key]; reset(); setHand(L.hand);
+    $("app").className = "lvl-" + key;
+    $("i-kicker").textContent = `שלב ${ORDER.indexOf(key) + 1} · חלק א'`;
+    $("i-title").textContent = L.title;
+    $("i-art").className = "spr " + HANDS[L.hand].cls;
+    $("i-text").innerHTML = L.introA;
+    $("b-goA").textContent = L.goA;
+    show("s-intro");
+  }
+  function startA() {
+    show("s-game");
+    $("g-panel").innerHTML = L.panelA;
+    const desk = $("g-desk"); desk.className = "desk"; desk.innerHTML = "";
+    if (L.setupA) {
+      G = { slots: [], timers: [], over: false, part: "A" };
+      hud(); L.setupA(desk); G.stop = runTimer(L.msA, endA); return;
+    }
+    const slots = Array.from({ length: 6 }, () => { const s = document.createElement("div"); s.className = "slot"; desk.appendChild(s); return s; });
+    G = { slots, timers: [], over: false, part: "A" };
+    hud();
+    const spawn = () => {
+      if (G.over) return;
+      const free = slots.filter(s => !s.firstChild);
+      if (free.length) L.spawnA(pick(free));
+      G.timers.push(setTimeout(spawn, L.spawnMs));
+    };
+    L.spawnA(slots[1]); L.spawnA(slots[4]); G.timers.push(setTimeout(spawn, L.spawnMs));
+    G.stop = runTimer(L.msA, endA);
+  }
+  function endA() {
+    stopPart(); L.finishA();
+    $("a-title").textContent = L.awardTitle;
+    $("a-art").className = "spr " + HANDS[L.hand].cls;
+    $("a-stats").innerHTML = rows(L.awardRows(S));
+    $("a-line").textContent = L.awardLine(S);
+    show("s-award"); sfx.fanfare();
+  }
+  function twist() {
+    const box = $("s-twist");
+    box.innerHTML = L.twist.map(([tag, txt], i) => `<${tag} class="line" style="animation-delay:${.2 + i * .9}s">${txt}</${tag}>`).join("")
+      + `<button class="btn inv line" id="b-goB" type="button" style="animation-delay:${.2 + L.twist.length * .9}s">${L.goB}</button>`;
+    $("b-goB").onclick = startB;
+    show("s-twist");
+  }
+  function startB() {
+    show("s-game");
+    $("g-score").textContent = "חלק ב'";
+    $("g-panel").innerHTML = L.panelB;
+    const desk = $("g-desk"); desk.className = "desk eight"; desk.innerHTML = "";
+    G = { timers: [], over: false, part: "B", t0: performance.now() };
+    L.setupB(desk);
+    G.stop = runTimer(L.msB, () => end(false));
+  }
+  function end(ok) {
+    if (G.over && G.part === "end") return;
+    stopPart(); G.part = "end";
+    // what you saved in part A vs. what it cost you in part B
+    results[L.key] = {
+      title: L.title, score: S.score, lost: S.lost, fixed: S.fixed, ok,
+      saved: S.lost * L.cost, spent: Math.min((performance.now() - G.t0) / 1000, L.msB / 1000),
+    };
+    const e = L.ending(ok);
+    $("e-kicker").textContent = e.kicker;
+    $("e-big").innerHTML = e.big;
+    $("e-stats").innerHTML = rows(e.rows);
+    $("e-text").textContent = e.text;
+    $("e-slogan").textContent = L.slogan;
+    const next = ORDER[ORDER.indexOf(L.key) + 1];
+    const btns = $("e-btns");
+    if (campaign) {
+      // full game: the only way is forward, until the scoreboard
+      btns.innerHTML = next
+        ? `<button class="btn acc" type="button" id="b-next">לשלב הבא: ${LEVELS[next].title}</button>`
+        : `<button class="btn acc" type="button" id="b-board">ללוח התוצאות</button>`;
+      if (next) $("b-next").onclick = () => intro(next); else $("b-board").onclick = board;
+    } else {
+      btns.innerHTML = `<button class="btn" type="button" id="b-again">לשחק שוב</button>`
+        + `<button class="btn inv" type="button" id="b-home" style="border:3px solid var(--ink)">למסך הפתיחה</button>`;
+      $("b-again").onclick = () => intro(L.key);
+      $("b-home").onclick = () => show("s-title");
+    }
+    show("s-end"); ok ? sfx.fanfare() : sfx.bad();
+  }
+
+  // ---------- final scoreboard (full game only) ----------
+  const secs = (n) => `${Number.isInteger(+n.toFixed(1)) ? Math.round(n) : n.toFixed(1)} שנ׳`;
+  function board() {
+    $("app").className = "";
+    const R = ORDER.map(k => results[k]).filter(Boolean);
+    const total = R.reduce((a, r) => a + r.score, 0);
+    const saved = R.reduce((a, r) => a + r.saved, 0);
+    const spent = R.reduce((a, r) => a + r.spent, 0);
+    const wins = R.filter(r => r.ok).length;
+    $("b-rows").innerHTML = R.map(r => `<tr>
+        <th scope="row">${r.title}</th><td>${r.score}</td><td>${secs(r.saved)}</td>
+        <td class="red">${secs(r.spent)}</td><td class="${r.ok ? "" : "red"}">${r.ok ? "הסתדרת" : "נתקעת"}</td></tr>`).join("");
+    $("b-total").textContent = total;
+    $("b-saved").textContent = secs(saved);
+    $("b-spent").textContent = secs(spent);
+    const p = results.pens, l = results.lighter, t = results.roll;
+    const n = (r, one, many) => { const k = r ? r.lost : 0; return k === 1 ? one : `${k} ${many}`; };
+    $("b-cost").textContent = `בשביל ${secs(saved)} השארת אחריך ${n(p, "עט יבש אחד", "עטים יבשים")}, ${n(l, "מצית אחד שלא חזר לבעלים", "מציתים שלא חזרו לבעלים")} ו${n(t, "קרטון ריק אחד", "קרטונים ריקים")} על המתקן.`
+      + ` ובאותו היום עצמו שילמת בחזרה ${secs(spent)} של חיפוש, לחץ ומבוכה, ונתקעת ב־${R.length - wins} מתוך ${R.length} מצבים.`;
+    show("s-board"); sfx.fanfare();
+  }
+
+  // ================= LEVEL 1: PENS =================
+  const pens = {
+    key: "pens", title: "העטים", cost: .4, hand: "pen", msA: 20000, msB: 16000, spawnMs: 900,
+    introA: "המטרה: להשאיר כמה שיותר עטים פתוחים.<br>לחץ על עט כדי לכתוב איתו, והשאר אותו פתוח. כל עט פתוח שווה נקודות.<br>לא לסגור! לחיצה על עט פתוח סוגרת אותו ומורידה לך נקודות.",
+    goA: "יאללה, לכתוב",
+    counter: s => G.part === "B" ? `עטים שעוד לא ניסית: ${8 - s.tried}` : `עטים שהתייבשו היום: ${s.lost}`,
+    panelA: `<b>רשימת קניות</b><div class="scrawl"><svg id="note" viewBox="0 0 600 70" preserveAspectRatio="none"></svg></div>`,
+    spawnA(slot) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "pen closed pop blot"; b.innerHTML = penSVG();
+      b.setAttribute("aria-label", "עט סגור, לחץ כדי לכתוב");
+      b.dataset.state = "closed";
+      b.onclick = () => this.clickA(b, slot);
+      slot.appendChild(b);
+    },
+    clickA(b, slot) {
+      if (G.over) return;
+      const st = b.dataset.state;
+      if (st === "closed") {
+        b.dataset.state = "writing";
+        moveHandTo(b); sfx.scribble(); scribble($("note"), "#3a55a8");
+        setTimeout(() => {
+          if (G.over) return;
+          b.dataset.state = "open"; b.classList.remove("closed"); b.setAttribute("aria-label", "עט פתוח, לחץ כדי לסגור");
+          S.used++; S.score += 10; hud(); sfx.good();
+          float(b, "+10 · חסכת 0.4 שניות", "good"); hideHand();
+          b._die = setTimeout(() => {
+            if (b.dataset.state !== "open") return;
+            b.dataset.state = "dead"; b.classList.add("dead");
+            const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = "העט התייבש"; slot.appendChild(tag);
+            S.lost++; hud(); checkAch();
+            setTimeout(() => { slot.innerHTML = ""; }, 1300);
+          }, 3200);
+          checkAch();
+        }, 420);
+      } else if (st === "open") {
+        clearTimeout(b._die); tap(b);
+        b.dataset.state = "closed"; b.classList.add("closed");
+        S.fixed++; S.score -= 15; hud(); sfx.bad();
+        float(b, "−15 · בזבוז זמן על נימוס", "bad");
+        checkAch();
+        setTimeout(() => { slot.innerHTML = ""; }, 500);
+      }
+    },
+    finishA() { G.slots.forEach(s => { const p = s.querySelector(".pen"); if (p && p.dataset.state === "open") { clearTimeout(p._die); S.lost++; } }); },
+    ach: [
+      [s => s.lost >= 1, "העט הראשון התייבש", "אף אחד לא ראה."],
+      [s => s.used >= 4, "יעילות מקסימלית", "חסכת 1.6 שניות. מה תעשה עם כל הזמן הזה?"],
+      [s => s.lost >= 4, "רוצח עטים סדרתי", "הקלמר בבית מתחיל לפחד ממך."],
+      [s => s.fixed >= 1, "חלש.", "סגרת עט. בזבזת 0.4 שניות על נימוס."],
+      [s => s.lost >= 8, "אגדה", "אף עט בבית לא ישרוד את השבוע."],
+    ],
+    awardTitle: "חוסך הזמן של השנה",
+    awardRows: s => [
+      ["ניקוד", s.score], ["עטים שהשתמשת בהם", s.used], ["עטים שהשארת פתוחים", s.lost, "red"],
+      ["עטים שסגרת", s.fixed], ["זמן שחסכת", secs(s.lost * 0.4)],
+    ],
+    awardLine: s => s.fixed === 0 ? "ביצוע מושלם. לא סגרת אף עט."
+      : `כמעט מושלם. אבל סגרת ${s.fixed} ${s.fixed === 1 ? "עט" : "עטים"}.`,
+    twist: [["h3", "אותו היום."], ["h2", "אחר הצהריים."],
+      ["p", "אמא חיכתה חודשיים לדירה החדשה. היום בעל הדירה הגיע עם החוזה, ויש משפחה אחרת שמחכה בתור."],
+      ["p", "עכשיו אתה אמא. עבור עם העט על החתימה שלה לפני שבעל הדירה מוותר."]],
+    goB: "לחתום",
+    panelB: `
+      <div class="doc">
+        <div class="doc-head"><b>הסכם שכירות</b><span>רחוב הדקל 12, דירה 4 · עותק לחתימה</span></div>
+        <ol class="doc-body">
+          <li>השוכרת מתחייבת לשלם את דמי השכירות בראשון לכל חודש.</li>
+          <li>תקופת השכירות: שלוש שנים, עם אפשרות הארכה.</li>
+          <li>ההסכם תקף רק אם ייחתם היום, במעמד בעל הדירה.</li>
+        </ol>
+        <div class="doc-sign">
+          <span>חתימת השוכרת:</span>
+          <svg id="sigsvg" viewBox="0 0 600 120" aria-label="קו החתימה. גרור לאורך החתימה המקווקוות כדי לחתום.">
+            <path id="sigguide" d="M30 84 C48 22 84 18 92 70 S122 112 142 62 C156 30 180 30 184 70 C188 98 214 96 230 60 L246 36 C256 82 280 92 300 60 C320 28 346 40 340 72 C334 98 372 92 390 56 C404 34 432 44 426 72 C420 94 470 86 516 50 C540 34 560 58 578 42"/>
+            <g id="ink"></g>
+            <circle id="sigdot" r="9"/>
+          </svg>
+        </div>
+        <div class="doc-note">אם ההסכם לא ייחתם היום, הדירה תוצע למשפחה הבאה ברשימה.</div>
+      </div>`,
+    setupB(desk) {
+      desk.className = "desk sigdesk";
+      // the first pen is the one left open on the table this morning; a working pen exists only if you closed one
+      const inks = [0.3, 0.16, 0.07];
+      if (S.fixed >= 1) inks[1 + Math.floor(Math.random() * 2)] = 1;
+      G.pens = inks.map(ink => ({ ink, used: 0, dead: false }));
+      G.cur = 0; G.k = 0; G.tried = 1;
+      desk.innerHTML = `
+        <div class="cup"><span class="cup-label">העטים על השולחן</span><div class="cup-pens" id="cup"></div></div>
+        <div class="courier"><span class="cup-label">בסלון</span><div class="bubble" id="courier"></div></div>`;
+      const cup = $("cup");
+      G.pens.forEach((pn, i) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "cup-pen"; b.innerHTML = penSVG();
+        b.setAttribute("aria-label", `עט ${i + 1}`);
+        b.onclick = () => this.takePen(i);
+        pn.el = b; cup.appendChild(b);
+      });
+      this.markCup();
+      // sample the signature into points we can follow
+      const guide = $("sigguide"), L2 = guide.getTotalLength();
+      G.pts = Array.from({ length: 260 }, (_, i) => guide.getPointAtLength(L2 * i / 259));
+      G.budget = G.pts.length;
+      this.dot();
+      const svg = $("sigsvg");
+      let down = false, last = null;
+      const toSvg = (e) => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
+      svg.addEventListener("pointerdown", (e) => { if (G.over) return; down = true; svg.setPointerCapture(e.pointerId); last = toSvg(e); this.follow(e); });
+      svg.addEventListener("pointermove", (e) => { if (!down || G.over) return; const q = toSvg(e); this.trace(q, last); last = q; this.follow(e); });
+      const up = () => { down = false; hand.classList.remove("follow"); };
+      svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+      // the landlord gets impatient; the other family keeps calling
+      [[0, "רק חתימה, ואנחנו מסיימים."], [4000, "(הטלפון מצלצל) כן, אני עדיין אצלם. תן לי עוד רגע."],
+       [8000, "יש משפחה שמוכנה לחתום עוד היום, את יודעת."], [11500, "גברתי, אני לא יכול לחכות יותר."],
+       [14500, "אני מצטער. אני מתקשר למשפחה השנייה."]]
+        .forEach(([t, txt]) => G.timers.push(setTimeout(() => {
+          if (G.over) return;
+          $("courier").textContent = `בעל הדירה: ${txt}`;
+          if (t === 4000) [0, 180, 600, 780].forEach(d => setTimeout(() => tone(1320, .12, "sine", .05), d)); // phone ring
+          else if (t) sfx.ask();
+        }, t)));
+      this.status("החזיקי וגררי לאורך החתימה המקווקוות");
+    },
+    status(txt) { $("g-counter").textContent = txt; },
+    dot() { const d = $("sigdot"), p = G.pts[G.k]; d.setAttribute("cx", p.x); d.setAttribute("cy", p.y); },
+    markCup() {
+      G.pens.forEach((pn, i) => { pn.el.classList.toggle("cur", i === G.cur && !pn.dead); pn.el.classList.toggle("dry", pn.dead); pn.el.disabled = pn.dead; });
+    },
+    takePen(i) {
+      if (G.over || G.pens[i].dead || i === G.cur) return;
+      G.cur = i; G.tried++; this.markCup(); sfx.scribble();
+      this.status("עט אחר. אולי הזה יעבוד.");
+    },
+    follow(e) {
+      const a = $("app").getBoundingClientRect(), w = hand.offsetWidth, h = hand.offsetHeight;
+      hand.classList.add("follow"); hand.style.opacity = 1;
+      hand.style.left = (e.clientX - a.left - w * H.ax) + "px";
+      hand.style.top = (e.clientY - a.top - h * H.ay) + "px";
+    },
+    trace(q, last) {
+      const pn = G.pens[G.cur], ink = $("ink");
+      const seg = (p1, p2, color, width, op, dash) => {
+        const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        l.setAttribute("x1", p1.x); l.setAttribute("y1", p1.y); l.setAttribute("x2", p2.x); l.setAttribute("y2", p2.y);
+        l.setAttribute("stroke", color); l.setAttribute("stroke-width", width); l.setAttribute("stroke-linecap", "round");
+        l.setAttribute("opacity", op); if (dash) l.setAttribute("stroke-dasharray", dash);
+        ink.appendChild(l);
+      };
+      if (pn.dead) { // no ink left: only white scratches on the paper
+        if (Math.random() < .5) seg(last, q, "#b9b9b9", 1.5, .8, "2 6");
+        return;
+      }
+      // advance along the signature when the pointer is near the next points
+      let step = 0;
+      for (let j = 1; j <= 10 && G.k + j < G.pts.length; j++) {
+        const t = G.pts[G.k + j]; if (Math.hypot(t.x - q.x, t.y - q.y) < 28) step = j;
+      }
+      for (let j = 0; j < step; j++) {
+        const left = 1 - pn.used / (pn.ink * G.budget);
+        if (left <= 0) { this.die(); return; }
+        const a = G.pts[G.k], b = G.pts[G.k + 1];
+        if (pn.ink >= 1) seg(a, b, "#3a55a8", 5, 1);
+        else {
+          // a dying pen: the line thins, fades and breaks up
+          const op = Math.max(.12, Math.pow(left, .7)), w = 1.5 + 3.5 * left;
+          if (left > .25 || Math.random() < left * 3) seg(a, b, "#3a55a8", w, op);
+          if (left < .5 && !pn.warned) { pn.warned = true; this.status("העט גוסס..."); sfx.dry(); }
+        }
+        pn.used++; G.k++;
+      }
+      if (step) this.dot();
+      if (G.k >= G.pts.length - 2) this.signed();
+    },
+    die() {
+      const pn = G.pens[G.cur];
+      pn.dead = true; this.markCup(); sfx.bad();
+      float(pn.el, "העט יבש", "bad");
+      const alive = G.pens.some(p => !p.dead);
+      this.status(alive ? "העט מת באמצע החתימה. קחי עט אחר מהשולחן." : "אין יותר עטים. אף אחד לא כותב.");
+    },
+    signed() {
+      G.over = true; G.stop(); hideHand(); hand.classList.remove("follow");
+      $("courier").textContent = "בעל הדירה: מזל טוב, גברתי. הדירה שלך.";
+      sfx.fanfare(); setTimeout(() => end(true), 1500);
+    },
+    ending: ok => {
+      const pct = Math.round(100 * G.k / ((G.pts || [1, 1]).length - 1));
+      return {
+        kicker: ok ? "אמא חתמה." : "בעל הדירה הלך.",
+        big: ok ? "הדירה שלה.<br>בזכות עט אחד שמישהו טרח לסגור." : "אמא לא הספיקה לחתום.<br>הדירה עברה למשפחה הבאה.",
+        rows: [["עטים שהשארת פתוחים בבוקר", S.lost, "red"], ["שניות שחסכת אז", (S.lost * 0.4).toFixed(1)],
+          ["עטים שאמא ניסתה", G.tried], ["כמה מהחתימה היא הספיקה", `${Math.min(100, pct)}%`, ok ? "" : "red"]],
+        text: ok
+          ? "היא אפילו לא יודעת שזה בזכותך. ככה זה עם אחריות: כשהיא עובדת, אף אחד לא רואה אותה."
+          : "זה התחיל בעט אחד שנשאר פתוח על השולחן בבוקר. חסכת 0.4 שניות. אמא שילמה עליהן בדירה שחיכתה לה חודשיים.",
+      };
+    },
+    slogan: "סגור. את. העט.",
+  };
+
+  // ================= LEVEL 2: LIGHTER =================
+  const NAMES = ["נועה", "דני", "מאיה", "יוסי", "שירה", "עומר", "טל", "רון", "אורי", "ליה"];
+  const lighter = {
+    key: "lighter", title: "המצית", cost: 3, hand: "lighter", msA: 20000, msB: 12000, spawnMs: 1100,
+    introA: "המטרה: לאסוף כמה שיותר מציתים לכיס.<br>לחץ על מצית כדי להשתמש בו. אחרי שהדלקת, הוא נכנס לכיס שלך.<br>כשמישהו שואל איפה המצית שלו, תתעלם. לחיצה על השאלה מחזירה את המצית ומורידה לך נקודות.",
+    goA: "יאללה, לאסוף",
+    counter: s => G.part === "B" ? `אנשים שעוד לא שאלת: ${G.left ?? 8}` : `מציתים בכיס: ${s.used - s.fixed}`,
+    panelA: `<b>הכיס שלך</b><div class="pocket" id="pocket"><span class="empty">ריק. בינתיים.</span></div>`,
+    nameIdx: 0,
+    spawnA(slot) {
+      const name = NAMES[this.nameIdx++ % NAMES.length];
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "lit"; b.innerHTML = lighterSVG();
+      b.setAttribute("aria-label", `המצית של ${name}, לחץ כדי להדליק`);
+      b.onclick = () => this.clickA(b, slot, name);
+      slot.appendChild(b);
+    },
+    clickA(b, slot, name) {
+      if (G.over || b.dataset.busy) return;
+      b.dataset.busy = "1";
+      moveHandTo(b, true); sfx.flick();
+      setTimeout(() => {
+        if (G.over) return;
+        hideHand(); b.remove();
+        const icon = document.createElement("span"); icon.innerHTML = lighterSVG();
+        const pocket = $("pocket"); pocket.querySelector(".empty")?.remove(); pocket.appendChild(icon.firstElementChild);
+        S.used++; S.score += 10; hud(); sfx.good();
+        float(slot, "+10 · עוד אחד לאוסף", "good");
+        checkAch();
+        // the owner notices right away (and keeps the slot taken until answered)
+        this.ask(slot, name);
+      }, 450);
+    },
+    ask(slot, name) {
+      if (G.over) return;
+      const q = document.createElement("button"); q.type = "button"; q.className = "ask";
+      q.innerHTML = `${name}: ראית את המצית שלי?<small>להחזיר? −15</small>`;
+      sfx.ask();
+      q.onclick = () => {
+        if (G.over || q.dataset.done) return;
+        q.dataset.done = "1"; clearTimeout(q._t);
+        S.fixed++; S.score -= 15; S.owners[name] = "back"; hud(); sfx.bad(); tap(q);
+        $("pocket").lastElementChild?.remove();
+        float(q, "−15 · החזרת מצית. מביך.", "bad"); checkAch();
+        setTimeout(() => { slot.innerHTML = ""; }, 400);
+      };
+      q._t = setTimeout(() => {
+        if (q.dataset.done) return;
+        q.dataset.done = "1"; q.classList.add("gone"); q.innerHTML = `${name}: עזוב...`;
+        S.lost++; if (S.owners[name] !== "back") S.owners[name] = "taken"; hud(); checkAch();
+        setTimeout(() => { slot.innerHTML = ""; }, 1100);
+      }, 3000);
+      G.timers.push(q._t);
+      slot.appendChild(q);
+    },
+    finishA() {
+      G.slots.forEach(s => { const q = s.querySelector(".ask"); if (q && !q.dataset.done) { S.lost++; const nm = q.textContent.split(":")[0]; if (S.owners[nm] !== "back") S.owners[nm] = "taken"; } });
+    },
+    ach: [
+      [s => s.lost >= 1, "אספן מתחיל", "המצית הראשון באוסף. הבעלים כבר שכח. אולי."],
+      [s => s.used >= 4, "כיס עמוק", "ארבעה מציתים, כיס אחד."],
+      [s => s.lost >= 4, "הסניף המקומי", "יש לך יותר מציתים מהפיצוציה."],
+      [s => s.fixed >= 1, "חלש.", "החזרת מצית. מי מחזיר מציתים?"],
+      [s => s.lost >= 8, "אגדה", "מציתים בכל צבעי הקשת. אף אחד לא שלך."],
+    ],
+    awardTitle: "האספן של השנה",
+    awardRows: s => [
+      ["ניקוד", s.score], ["מציתים שהשתמשת בהם", s.used], ["מציתים שנשארו אצלך", s.lost, "red"],
+      ["מציתים שהחזרת", s.fixed], ["אנשים שנשארו בלי אש", Object.values(s.owners).filter(v => v === "taken").length, "red"],
+      ["זמן שחסכת", secs(s.lost * 3)],
+    ],
+    awardLine: s => s.fixed === 0 ? "אף מצית לא חזר לבעליו."
+      : `כמעט מושלם. אבל החזרת ${s.fixed} ${s.fixed === 1 ? "מצית" : "מציתים"}.`,
+    twist: [["h3", "אותו היום."], ["h2", "בערב."], ["p", "המציתים מהצהריים? נעלמו. ככה זה עם מציתים."], ["p", "יום הולדת לחבר. צריך להדליק את הנרות לפני שהוא נכנס. יש לך 12 שניות לבקש אש."]],
+    goB: "לבקש אש",
+    panelB: `<b>יום הולדת שמח</b>${cakeSVG()}`,
+    setupB(desk) {
+      const back = shuffle(Object.keys(S.owners).filter(n => S.owners[n] === "back")).slice(0, 3);
+      const taken = shuffle(Object.keys(S.owners).filter(n => S.owners[n] === "taken"));
+      const rest = shuffle(NAMES.filter(n => !S.owners[n]));
+      const guests = shuffle([...back, ...taken, ...rest].slice(0, 8));
+      G.left = guests.length;
+      guests.forEach(name => {
+        const slot = document.createElement("div"); slot.className = "slot";
+        const g = document.createElement("button"); g.type = "button"; g.className = "guest";
+        g.innerHTML = `${palmSVG()}<span class="nm">${name}</span><span class="say">יש לך אש?</span>`;
+        g.setAttribute("aria-label", `לבקש אש מ${name}`);
+        g.onclick = () => this.clickB(g, name);
+        slot.appendChild(g); desk.appendChild(slot);
+      });
+      $("g-counter").textContent = this.counter(S);
+    },
+    clickB(g, name) {
+      if (G.over || g.dataset.done) return;
+      g.dataset.done = "1"; S.tried++; G.left--; $("g-counter").textContent = this.counter(S);
+      const say = g.querySelector(".say");
+      const status = S.owners[name];
+      if (status === "back") {
+        say.textContent = "בטח, קח. (אתה החזרת לי בצהריים)";
+        G.over = true; G.stop();
+        moveHandTo($("cake"), true, { tx: .42, ty: .32 }); sfx.flick();
+        setTimeout(() => { $("cake").classList.add("on"); sfx.fanfare(); }, 500);
+        setTimeout(() => end(true, name), 1600);
+        S.lender = name;
+      } else {
+        g.classList.add("no"); sfx.dry();
+        say.textContent = status === "taken"
+          ? pick(["היה לי. מישהו לקח לי אותו בצהריים.", "ביקשתי ממך להחזיר לי אותו בצהריים. לא החזרת.", "היה לי אחד אדום. נעלם.", "מישהו 'שאל' ולא החזיר."])
+          : pick(["לא מעשן, סורי.", "אין לי. מישהו תמיד לוקח.", "נתתי את שלי למישהו. לא חזר."]);
+      }
+    },
+    ending: ok => ({
+      kicker: ok ? "הנרות דלוקים. בקושי." : "השיר כבר התחיל.",
+      big: ok ? `קיבלת אש מ${S.lender}.<br>כי בצהריים, החזרת.` : "העוגה בלי נרות.<br>אף אחד בחדר לא מוצא אש.",
+      rows: [
+        ["מציתים שלקחת בצהריים", S.lost, "red"],
+        ["אנשים שנשארו בלי אש בגללך", Object.values(S.owners).filter(v => v === "taken").length, "red"],
+        ["אנשים ששאלת עכשיו", S.tried],
+      ],
+      text: "מצית שלא חוזר לא נשאר אצלך. הוא נעלם, ואיתו האש של כולם. בערב, כשאתה היית צריך אש, אף אחד לא יכול היה לעזור. מספיק להחזיר.",
+    }),
+    slogan: "תחזיר. את. המצית.",
+  };
+
+  // ================= LEVEL 3: TOILET PAPER =================
+  // side view of a roll on its holder; sheets = how much paper is left (0 = bare cardboard)
+  const rollSVG = (sheets, holder = true) => {
+    const cy = 48, core = 12, r = core + sheets * 7, x0 = 34, x1 = 124;
+    const body = sheets > 0
+      ? `<ellipse cx="${x1}" cy="${cy}" rx="${r * .35}" ry="${r}" fill="#fff" stroke="#0a0a0a" stroke-width="3"/>
+         <rect x="${x0}" y="${cy - r}" width="${x1 - x0}" height="${2 * r}" fill="#fff"/>
+         <line x1="${x0}" y1="${cy - r}" x2="${x1}" y2="${cy - r}" stroke="#0a0a0a" stroke-width="3"/>
+         <line x1="${x0}" y1="${cy + r}" x2="${x1}" y2="${cy + r}" stroke="#0a0a0a" stroke-width="3"/>
+         <rect x="${x0 + 14}" y="${cy + r - 2}" width="58" height="22" fill="#fff" stroke="#0a0a0a" stroke-width="3"/>
+         <ellipse cx="${x0}" cy="${cy}" rx="${r * .35}" ry="${r}" fill="#fff" stroke="#0a0a0a" stroke-width="3"/>
+         <ellipse cx="${x0}" cy="${cy}" rx="${core * .35}" ry="${core}" fill="#bfa07a"/>`
+      : `<ellipse cx="${x1}" cy="${cy}" rx="${core * .35}" ry="${core}" fill="#bfa07a" stroke="#0a0a0a" stroke-width="3"/>
+         <rect x="${x0}" y="${cy - core}" width="${x1 - x0}" height="${2 * core}" fill="#bfa07a"/>
+         <line x1="${x0}" y1="${cy - core}" x2="${x1}" y2="${cy - core}" stroke="#0a0a0a" stroke-width="3"/>
+         <line x1="${x0}" y1="${cy + core}" x2="${x1}" y2="${cy + core}" stroke="#0a0a0a" stroke-width="3"/>
+         <ellipse cx="${x0}" cy="${cy}" rx="${core * .35}" ry="${core}" fill="#e9dcc0" stroke="#0a0a0a" stroke-width="3"/>`;
+    const h = holder ? `<rect x="10" y="${cy - 2}" width="140" height="5" fill="#0a0a0a"/><rect x="146" y="20" width="10" height="56" fill="#0a0a0a"/>` : "";
+    return `<svg viewBox="${holder ? "0 0 160 110" : sheets > 0 ? "18 4 124 108" : "22 30 112 36"}" aria-hidden="true">${h}${body}</svg>`;
+  };
+  const cabinetSVG = () => `
+    <svg viewBox="0 0 64 50" aria-hidden="true">
+      <rect x="2" y="2" width="60" height="46" fill="#0a0a0a"/>
+      <line x1="32" y1="2" x2="32" y2="48" stroke="#fff" stroke-width="3"/>
+      <rect x="24" y="20" width="4" height="10" fill="#fff"/><rect x="36" y="20" width="4" height="10" fill="#fff"/>
+    </svg>`;
+  const SPOTS = ["הארון מתחת לכיור", "המדף מעל האסלה", "מאחורי האסלה", "סל הכביסה", "המגירה", "ארגז הניקיון", "אדן החלון", "מאחורי הדלת"];
+  const roll = {
+    key: "roll", title: "נייר הטואלט", cost: 10, hand: "roll", msA: 20000, msB: 20000, spawnMs: 1000,
+    introA: "המטרה: לבזבז כמה שיותר נייר.<br>גלול למטה על הגליל (או גרור את הנייר למטה) כדי למשוך ממנו, עד שהוא נגמר.<br>כשהגליל מסתיים, גליל חדש מחכה ממש ליד. תתעלם ממנו. לחיצה עליו מחליפה אותו ומורידה לך נקודות.",
+    goA: "יאללה, למשוך",
+    counter: s => G.part === "B" ? `מקומות שעוד לא בדקת: ${G.left ?? 6}` : `ריבועים שבזבזת: ${s.sheets || 0} · קרטונים: ${s.lost}`,
+    panelA: `<b>קרטונים שהשארת על המתקן</b><div class="tubes" id="tubes"><span class="empty">אין. בינתיים.</span></div>`,
+    TOTAL: 24, STRIP_MAX: 170,
+    setupA(desk) {
+      desk.className = "desk single";
+      desk.innerHTML = `
+        <div class="pullzone" id="pull" tabindex="0" aria-label="הגליל. גלול למטה, גרור למטה או לחץ על חץ למטה כדי למשוך נייר.">
+          <svg id="bigA" viewBox="0 0 300 330" aria-hidden="true"></svg>
+          <span class="pullhint">↓ גלול או גרור למטה</span>
+          <div class="spare" id="spare"></div>
+        </div>`;
+      S.sheets = 0;
+      G.r = { left: this.TOTAL, strip: 24, pile: 0, acc: 0, waiting: false };
+      this.draw();
+      const zone = $("pull");
+      const pull = (amt) => {
+        if (G.over || G.r.waiting) return;
+        G.r.acc += amt;
+        while (G.r.acc >= 40 && !G.r.waiting) { G.r.acc -= 40; this.sheet(); }
+      };
+      zone.addEventListener("wheel", (e) => { e.preventDefault(); if (e.deltaY > 0) pull(Math.min(e.deltaY, 60)); }, { passive: false });
+      let y0 = null;
+      zone.addEventListener("pointerdown", (e) => { if (e.target.closest(".ask")) return; y0 = e.clientY; zone.setPointerCapture(e.pointerId); });
+      zone.addEventListener("pointermove", (e) => { if (y0 === null) return; const dy = e.clientY - y0; y0 = e.clientY; if (dy > 0) pull(dy); });
+      const up = () => { y0 = null; };
+      zone.addEventListener("pointerup", up); zone.addEventListener("pointercancel", up);
+      zone.addEventListener("keydown", (e) => { if (e.key === "ArrowDown" || e.key === " ") { e.preventDefault(); pull(60); } });
+    },
+    sheet() {
+      const R = G.r;
+      R.left--; S.sheets++; S.score += 2;
+      R.strip += 12;
+      if (R.strip > this.STRIP_MAX) { R.pile += Math.round((R.strip - 24) / 12); R.strip = 24; sfx.tear(); }
+      else if (S.sheets % 3 === 0) tone(900 + Math.random() * 300, .05, "sawtooth", .015, -500);
+      hud(); this.draw(); this.handAtStrip();
+      if (R.left > 0) return;
+      // the roll is done
+      R.pile += Math.round((R.strip - 24) / 12); R.strip = 0; R.waiting = true; this.draw();
+      S.used++; S.score += 10; hud(); sfx.good(); checkAch();
+      float($("pull"), "+10 · סיימת גליל", "good");
+      const q = document.createElement("button"); q.type = "button"; q.className = "ask";
+      q.innerHTML = `גליל חדש מחכה ליד.<small>להחליף? −15</small>`;
+      G.q = q;
+      q.onclick = () => {
+        if (G.over || q.dataset.done) return;
+        q.dataset.done = "1"; clearTimeout(q._t); tap(q);
+        S.fixed++; S.score -= 15; hud(); sfx.bad(); checkAch();
+        float(q, "−15 · החלפת. בלי שאף אחד ביקש.", "bad");
+        setTimeout(() => this.fresh(), 500);
+      };
+      q._t = setTimeout(() => {
+        if (q.dataset.done || G.over) return;
+        q.dataset.done = "1"; q.classList.add("gone"); q.textContent = "מישהו אחר יחליף.";
+        this.leave();
+        G.timers.push(setTimeout(() => { if (!G.over) { this.fresh(); float($("pull"), "מישהו אחר החליף. כמו תמיד.", "bad"); } }, 1100));
+      }, 3000);
+      G.timers.push(q._t);
+      $("spare").replaceChildren(q);
+      hideHand();
+    },
+    fresh() {
+      if (G.over) return;
+      Object.assign(G.r, { left: this.TOTAL, strip: 24, waiting: false, acc: 0 });
+      $("spare").replaceChildren(); G.q = null; this.draw();
+    },
+    handAtStrip() {
+      const svg = $("bigA"), R = G.r, r = 14 + 40 * R.left / this.TOTAL;
+      const pt = svg.createSVGPoint(); pt.x = 150; pt.y = 50 + r + R.strip;
+      const c = pt.matrixTransform(svg.getScreenCTM()), a = $("app").getBoundingClientRect();
+      if (H !== HANDS.point) setHand("point");
+      hand.classList.add("follow"); hand.style.opacity = 1;
+      hand.style.left = (c.x - a.left - hand.offsetWidth * H.ax) + "px";
+      hand.style.top = (c.y - a.top - hand.offsetHeight * H.ay) + "px";
+      clearTimeout(G.hh); G.hh = setTimeout(() => { hideHand(); hand.classList.remove("follow"); }, 450);
+    },
+    draw() {
+      const R = G.r, cy = 50, x0 = 70, x1 = 230, core = 14, r = core + 40 * R.left / this.TOTAL, k = "#0a0a0a";
+      let out = `<rect x="40" y="${cy - 3}" width="230" height="6" fill="${k}"/><rect x="262" y="20" width="12" height="60" fill="${k}"/>`;
+      // the pile of wasted paper on the floor
+      const n = Math.min(18, Math.ceil(R.pile / 2));
+      for (let i = 0; i < n; i++) {
+        const x = 150 + Math.sin(i * 2.3) * (30 + i * 4), y = 312 - Math.floor(i / 4) * 10 - Math.abs(Math.cos(i * 1.7)) * 6;
+        out += `<ellipse cx="${x}" cy="${y}" rx="${16 + (i % 3) * 4}" ry="${9 + (i % 2) * 3}" fill="#fff" stroke="${k}" stroke-width="2.5"/>`;
+      }
+      out += `<rect x="20" y="322" width="260" height="5" fill="${k}"/>`;
+      if (R.left > 0) {
+        out += `<ellipse cx="${x1}" cy="${cy}" rx="${r * .35}" ry="${r}" fill="#fff" stroke="${k}" stroke-width="3"/>
+          <rect x="${x0}" y="${cy - r}" width="${x1 - x0}" height="${2 * r}" fill="#fff"/>
+          <line x1="${x0}" y1="${cy - r}" x2="${x1}" y2="${cy - r}" stroke="${k}" stroke-width="3"/>
+          <line x1="${x0}" y1="${cy + r}" x2="${x1}" y2="${cy + r}" stroke="${k}" stroke-width="3"/>
+          <rect x="${x0 + 25}" y="${cy + r - 2}" width="110" height="${R.strip}" fill="#fff" stroke="${k}" stroke-width="3"/>`;
+        for (let y = cy + r + 22; y < cy + r + R.strip - 4; y += 24) out += `<line x1="${x0 + 28}" y1="${y}" x2="${x0 + 132}" y2="${y}" stroke="${k}" stroke-width="1.5" stroke-dasharray="4 5"/>`;
+        out += `<ellipse cx="${x0}" cy="${cy}" rx="${r * .35}" ry="${r}" fill="#fff" stroke="${k}" stroke-width="3"/>
+          <ellipse cx="${x0}" cy="${cy}" rx="${core * .35}" ry="${core}" fill="#bfa07a"/>`;
+      } else {
+        out += `<ellipse cx="${x1}" cy="${cy}" rx="${core * .35}" ry="${core}" fill="#bfa07a" stroke="${k}" stroke-width="3"/>
+          <rect x="${x0}" y="${cy - core}" width="${x1 - x0}" height="${2 * core}" fill="#bfa07a"/>
+          <line x1="${x0}" y1="${cy - core}" x2="${x1}" y2="${cy - core}" stroke="${k}" stroke-width="3"/>
+          <line x1="${x0}" y1="${cy + core}" x2="${x1}" y2="${cy + core}" stroke="${k}" stroke-width="3"/>
+          <ellipse cx="${x0}" cy="${cy}" rx="${core * .35}" ry="${core}" fill="#e9dcc0" stroke="${k}" stroke-width="3"/>`;
+      }
+      $("bigA").innerHTML = out;
+    },
+    leave() {
+      S.lost++; hud();
+      const t = $("tubes"); t.querySelector(".empty")?.remove();
+      const w = document.createElement("span"); w.innerHTML = rollSVG(0, false); t.appendChild(w.firstElementChild);
+      checkAch();
+    },
+    finishA() { const q = G.q; if (q && !q.dataset.done) { q.dataset.done = "1"; clearTimeout(q._t); S.lost++; } hideHand(); hand.classList.remove("follow"); },
+    ach: [
+      [s => (s.sheets || 0) >= 20, "גלגלת חופשית", "עשרים ריבועים. אף אחד מהם לא שימש למשהו."],
+      [s => s.lost >= 1, "קרטון ראשון", "מישהו אחר יחליף. מישהו תמיד מחליף."],
+      [s => s.used >= 2, "מסיים סדרתי", "שני גלילים בעשרים שניות. מרשים, ומדאיג."],
+      [s => s.fixed >= 1, "חלש.", "החלפת גליל. לבד. בלי שאף אחד ביקש."],
+      [s => (s.sheets || 0) >= 90, "אגדה", "תשעים ריבועים על הרצפה. היער שולח ד״ש."],
+    ],
+    awardTitle: "מסיים הגלילים של השנה",
+    awardRows: s => [
+      ["ניקוד", s.score], ["ריבועים שבזבזת", s.sheets || 0, "red"], ["גלילים שסיימת", s.used], ["קרטונים ריקים שהשארת", s.lost, "red"], ["גלילים שהחלפת", s.fixed],
+      ["זמן שחסכת", secs(s.lost * 10)],
+    ],
+    awardLine: s => s.fixed === 0 ? "אף גליל לא הוחלף."
+      : `כמעט מושלם. אבל החלפת ${s.fixed} ${s.fixed === 1 ? "גליל" : "גלילים"}.`,
+    twist: [["h3", "אותו היום."], ["h2", "בערב."],
+      ["p", "ההורים של בן/בת הזוג שלך באים אליך לדירה בפעם הראשונה. האוכל יצא טוב, השיחה זורמת."],
+      ["p", "אחרי הקינוח רוני, האבא, נכנס לשירותים. ואז הטלפון שלך רוטט."]],
+    goB: "לפתוח את הטלפון",
+    panelB: `
+      <div class="phone">
+        <div class="phone-top"><b>רוני</b><span>אבא של בן/בת הזוג · מקליד...</span></div>
+        <div class="chat" id="chat" aria-live="polite"></div>
+        <div class="replies" id="replies"></div>
+      </div>`,
+    setupB(desk) {
+      desk.className = "desk";
+      G.msgs = 0;
+      const where = ["המטבח", "הארון במסדרון", "החדר שלך", "מתחת לכיור במטבח", "המרפסת", "סל הכביסה"];
+      const hit = S.fixed >= 1 ? Math.floor(Math.random() * where.length) : -1;
+      G.left = where.length;
+      shuffle(where).forEach((spot, i) => {
+        const slot = document.createElement("div"); slot.className = "slot";
+        const g = document.createElement("button"); g.type = "button"; g.className = "guest";
+        g.innerHTML = `<span class="icon">${cabinetSVG()}</span><span class="nm">${spot}</span><span class="say"></span>`;
+        g.setAttribute("aria-label", `לחפש נייר ב${spot}`);
+        g.onclick = () => this.clickB(g, i === hit);
+        slot.appendChild(g); desk.appendChild(slot);
+      });
+      this.left();
+      // what Roni writes from your bathroom, whatever you do
+      [[300, "סליחה שאני מטריד... 😅"], [1600, "אין פה נייר. יש אולי איפשהו?"], [7000, "אני עדיין פה 🙂"],
+       [10500, "לא נעים לי להטריד..."], [13500, "אשתי שואלת איפה נעלמתי 😬"], [16500, "זה בסדר. אני אסתדר."], [19000, "😐"]]
+        .forEach(([t, txt]) => G.timers.push(setTimeout(() => this.say("in", txt), t)));
+      G.timers.push(setTimeout(() => this.offer(["רגע, אני מביא!", "יש בארון מתחת לכיור", "..."]), 1900));
+    },
+    left() { $("g-counter").textContent = `מקומות שעוד לא בדקת: ${G.left}`; },
+    say(who, txt) {
+      if (G.over && who === "in" && !G.final) return;
+      const m = document.createElement("div"); m.className = "msg " + who; m.textContent = txt;
+      const chat = $("chat"); chat.appendChild(m); chat.scrollTop = chat.scrollHeight;
+      if (who === "in") { G.msgs++; tone(880, .07, "sine", .05); setTimeout(() => tone(1175, .09, "sine", .05), 80); }
+    },
+    offer(opts) {
+      const box = $("replies"); box.innerHTML = "";
+      opts.forEach(o => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "reply"; b.textContent = o;
+        b.onclick = () => { if (G.over) return; box.innerHTML = ""; this.say("out", o); this.react(o); };
+        box.appendChild(b);
+      });
+    },
+    react(o) {
+      const later = (ms, txt, next) => G.timers.push(setTimeout(() => { if (G.over) return; this.say("in", txt); if (next) this.offer(next); }, ms));
+      const more = ["עוד שנייה!", "סליחה!! מחפש", "יש מגבונים ליד הכיור?"];
+      if (o === "רגע, אני מביא!") later(900, "תודה 🙏", more);
+      else if (o === "יש בארון מתחת לכיור") later(1800, "בדקתי. יש פה רק קרטונים ריקים.", more);
+      else if (o === "...") later(900, "?", more);
+      else if (o === "יש מגבונים ליד הכיור?") later(1400, "לא.", ["כמעט מצאתי!", "סליחה. באמת."]);
+      else if (o === "סליחה. באמת.") later(1200, "קורה.", null);
+      else later(1200, "👍", null);
+    },
+    clickB(g, ok) {
+      if (G.over || g.dataset.done) return;
+      g.dataset.done = "1"; S.tried++; G.left--; this.left();
+      tap(g);
+      const icon = g.querySelector(".icon"), say = g.querySelector(".say");
+      if (ok) {
+        icon.innerHTML = rollSVG(4, false); say.textContent = "גליל מלא. מהחבילה שפתחת בצהריים כשהחלפת.";
+        G.over = true; G.stop(); G.final = true; sfx.fanfare(); $("replies").innerHTML = "";
+        this.say("out", "מצאתי! משאיר לך ליד הדלת");
+        setTimeout(() => this.say("in", "תודה. באמת, תודה 🙏"), 800);
+        setTimeout(() => end(true), 2200);
+      } else {
+        icon.innerHTML = rollSVG(0, false); g.classList.add("no"); sfx.dry();
+        say.textContent = pick(["רק קרטון ריק.", "עוד קרטון. מוכר לך?", "שלושה קרטונים. אף נייר.", "אתה השארת את זה פה בצהריים.", "מגבת? לא. קרטון."]);
+      }
+    },
+    ending: ok => ({
+      kicker: ok ? "ניצלת." : "הם הלכו מוקדם.",
+      big: ok ? "הגליל שהחלפת בצהריים<br>הציל את הערב." : "אף אחד לא דיבר על זה.<br>כולם זכרו.",
+      rows: [["קרטונים ריקים שהשארת", S.lost, "red"], ["גלילים שהחלפת", S.fixed], ["הודעות שרוני שלח מהשירותים", G.msgs || 0, ok ? "" : "red"], ["מקומות שחיפשת", S.tried]],
+      text: ok
+        ? "רוני לעולם לא יידע שהערב ניצל בזכות עשר שניות שהשקעת בצהריים. ככה זה עם אחריות: כשהיא עובדת, אף אחד לא רואה אותה."
+        : "גליל אחד שלא החלפת בצהריים. עשר שניות שחסכת. בערב שילמת עליהן מול האנשים שהכי רצית שיחשבו עליך טוב.",
+    }),
+    slogan: "תחליף. את. הגליל.",
+  };
+
+  const LEVELS = { pens, lighter, roll };
+
+  // ---------- wiring ----------
+  $("b-start").onclick = () => { campaign = true; results = {}; intro("pens"); };
+  document.querySelectorAll("[data-lvl]").forEach(b => b.onclick = () => { campaign = false; intro(b.dataset.lvl); });
+  $("b-replay").onclick = () => { campaign = true; results = {}; intro("pens"); };
+  $("b-home2").onclick = () => show("s-title");
+  $("b-goA").onclick = startA;
+  $("b-cont").onclick = twist;
+  reset();
+})();
+</script>
